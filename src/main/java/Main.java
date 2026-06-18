@@ -15,8 +15,11 @@ public class Main {
             // }
             if (inp.equals("exit")) {
                 break;
+            } else if (inp.startsWith("echo ")) {
+                System.out.println(inp.substring(5));
+            } else {
+                System.out.println(inp + ": command not found");
             }
-            System.out.println(inp + ": " + "command not found");
 
         }
     }
