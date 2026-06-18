@@ -1,6 +1,7 @@
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 
 public class Main {
@@ -16,6 +17,8 @@ public class Main {
 
             if (inp.equals("exit")) {
                 break;
+            } else if (inp.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             } else if (inp.startsWith("echo ")) {
                 System.out.println(inp.substring(5));
             } else if (inp.startsWith("type ")) {
@@ -24,7 +27,8 @@ public class Main {
 
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
-                        || cmd.equals("type")) {
+                        || cmd.equals("type")
+                        || cmd.equals("pwd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
@@ -52,7 +56,6 @@ public class Main {
             } else {
 
                 String[] parts = inp.split(" ");
-
                 String command = parts[0];
 
                 String path = System.getenv("PATH");
@@ -61,6 +64,7 @@ public class Main {
                 File executable = null;
 
                 for (String dir : dirs) {
+
                     File file = new File(dir, command);
 
                     if (file.exists() && file.canExecute()) {
@@ -74,21 +78,17 @@ public class Main {
                     continue;
                 }
 
-                ArrayList<String> cmd = new ArrayList<>();
-
-                cmd.add(command);
+                List<String> commandList = new ArrayList<>();
+                commandList.add(command);
 
                 for (int i = 1; i < parts.length; i++) {
-                    cmd.add(parts[i]);
+                    commandList.add(parts[i]);
                 }
 
-                ProcessBuilder pb = new ProcessBuilder(cmd);
-                pb.directory(executable.getParentFile());
-
+                ProcessBuilder pb = new ProcessBuilder(commandList);
                 pb.inheritIO();
 
                 Process process = pb.start();
-
                 process.waitFor();
             }
         }
