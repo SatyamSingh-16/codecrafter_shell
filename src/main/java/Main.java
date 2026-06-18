@@ -76,13 +76,14 @@ public class Main {
 
                 ArrayList<String> cmd = new ArrayList<>();
 
-                cmd.add(executable.getAbsolutePath());
+                cmd.add(command);
 
                 for (int i = 1; i < parts.length; i++) {
                     cmd.add(parts[i]);
                 }
 
                 ProcessBuilder pb = new ProcessBuilder(cmd);
+                pb.directory(executable.getParentFile());
 
                 pb.inheritIO();
 
