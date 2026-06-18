@@ -10,6 +10,9 @@ public class Main {
         while (true) {
             System.out.print("$ ");
             String inp = sc.nextLine();
+            if (inp == "exit") {
+                break;
+            }
             System.out.println(inp + ": " + "command not found");
 
         }
