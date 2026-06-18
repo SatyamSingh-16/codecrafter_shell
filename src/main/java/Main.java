@@ -7,7 +7,12 @@ public class Main {
         // TODO: Uncomment the code below to pass the first stage
         System.out.print("$ ");
         Scanner sc = new Scanner(System.in);
-        String inp = sc.next();
-        System.out.print(inp + ": " + "command not found");
+
+        while (true) {
+            System.out.print("$ ");
+            String inp = sc.nextLine();
+            System.out.println(inp + ": " + "command not found");
+
+        }
     }
 }
