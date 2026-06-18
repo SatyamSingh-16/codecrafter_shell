@@ -25,10 +25,18 @@ public class Main {
 
                 String path = inp.substring(3);
 
-                File target = new File(path);
+                File target;
+
+                if (path.startsWith("/")) {
+                    target = new File(path);
+                } else {
+                    target = new File(currentDirectory, path);
+                }
+
+                target = target.getCanonicalFile();
 
                 if (target.exists() && target.isDirectory()) {
-                    currentDirectory = target.getAbsoluteFile();
+                    currentDirectory = target;
                 } else {
                     System.out.println("cd: " + path + ": No such file or directory");
                 }
