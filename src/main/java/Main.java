@@ -10,6 +10,8 @@ public class Main {
 
         Scanner sc = new Scanner(System.in);
 
+        File currentDirectory = new File(System.getProperty("user.dir"));
+
         while (true) {
 
             System.out.print("$ ");
@@ -18,7 +20,18 @@ public class Main {
             if (inp.equals("exit")) {
                 break;
             } else if (inp.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory.getAbsolutePath());
+            } else if (inp.startsWith("cd ")) {
+
+                String path = inp.substring(3);
+
+                File target = new File(path);
+
+                if (target.exists() && target.isDirectory()) {
+                    currentDirectory = target.getAbsoluteFile();
+                } else {
+                    System.out.println("cd: " + path + ": No such file or directory");
+                }
             } else if (inp.startsWith("echo ")) {
                 System.out.println(inp.substring(5));
             } else if (inp.startsWith("type ")) {
@@ -28,13 +41,14 @@ public class Main {
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
                         || cmd.equals("type")
-                        || cmd.equals("pwd")) {
+                        || cmd.equals("pwd")
+                        || cmd.equals("cd")) {
 
                     System.out.println(cmd + " is a shell builtin");
                 } else {
 
-                    String path = System.getenv("PATH");
-                    String[] dirs = path.split(File.pathSeparator);
+                    String envPath = System.getenv("PATH");
+                    String[] dirs = envPath.split(File.pathSeparator);
 
                     boolean found = false;
 
@@ -58,8 +72,8 @@ public class Main {
                 String[] parts = inp.split(" ");
                 String command = parts[0];
 
-                String path = System.getenv("PATH");
-                String[] dirs = path.split(File.pathSeparator);
+                String envPath = System.getenv("PATH");
+                String[] dirs = envPath.split(File.pathSeparator);
 
                 File executable = null;
 
@@ -79,13 +93,16 @@ public class Main {
                 }
 
                 List<String> commandList = new ArrayList<>();
-                commandList.add(command);
+
+                commandList.add(executable.getAbsolutePath());
 
                 for (int i = 1; i < parts.length; i++) {
                     commandList.add(parts[i]);
                 }
 
                 ProcessBuilder pb = new ProcessBuilder(commandList);
+
+                pb.directory(currentDirectory);
                 pb.inheritIO();
 
                 Process process = pb.start();
