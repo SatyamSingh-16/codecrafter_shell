@@ -8,6 +8,6 @@ public class Main {
         System.out.print("$ ");
         Scanner sc = new Scanner(System.in);
         String inp = sc.next();
-        System.out.print(": " + "command not found");
+        System.out.print(inp + ": " + "command not found");
     }
 }
