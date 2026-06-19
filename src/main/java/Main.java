@@ -1,5 +1,6 @@
 
 import java.io.File;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -51,16 +52,33 @@ public class Main {
 
                 List<String> parts = parseArguments(inp);
 
-                for (int i = 1; i < parts.size(); i++) {
+                int redirectIndex = findRedirectIndex(parts);
+
+                StringBuilder output = new StringBuilder();
+
+                int end = (redirectIndex == -1) ? parts.size() : redirectIndex;
+
+                for (int i = 1; i < end; i++) {
 
                     if (i > 1) {
-                        System.out.print(" ");
+                        output.append(" ");
                     }
 
-                    System.out.print(parts.get(i));
+                    output.append(parts.get(i));
                 }
 
-                System.out.println();
+                if (redirectIndex != -1) {
+
+                    String fileName = parts.get(redirectIndex + 1);
+
+                    try (PrintWriter pw = new PrintWriter(fileName)) {
+                        pw.println(output);
+                    }
+
+                } else {
+
+                    System.out.println(output);
+                }
             } else if (inp.startsWith("type ")) {
 
                 String cmd = inp.substring(5);
@@ -102,40 +120,47 @@ public class Main {
                     continue;
                 }
 
+                int redirectIndex = findRedirectIndex(parts);
+
+                String outputFile = null;
+
+                if (redirectIndex != -1) {
+
+                    outputFile = parts.get(redirectIndex + 1);
+
+                    parts = new ArrayList<>(
+                            parts.subList(0, redirectIndex)
+                    );
+                }
+
                 String command = parts.get(0);
 
-                String envPath = System.getenv("PATH");
-                String[] dirs = envPath.split(File.pathSeparator);
-
-                File executable = null;
-
-                for (String dir : dirs) {
-
-                    File file = new File(dir, command);
-
-                    if (file.exists() && file.canExecute()) {
-                        executable = file;
-                        break;
-                    }
-                }
-
-                if (executable == null) {
-                    System.out.println(command + ": command not found");
-                    continue;
-                }
-
-                List<String> commandList = new ArrayList<>();
-
-                commandList.addAll(parts);
+                List<String> commandList = new ArrayList<>(parts);
 
                 ProcessBuilder pb = new ProcessBuilder(commandList);
 
-                pb.environment().put("PATH", System.getenv("PATH"));
+                pb.environment().put(
+                        "PATH",
+                        System.getenv("PATH")
+                );
 
                 pb.directory(currentDirectory);
-                pb.inheritIO();
+
+                if (outputFile != null) {
+
+                    pb.redirectOutput(
+                            new File(outputFile)
+                    );
+
+                } else {
+
+                    pb.inheritIO();
+                }
+
+                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
 
                 Process process = pb.start();
+
                 process.waitFor();
             }
         }
@@ -200,5 +225,19 @@ public class Main {
         }
 
         return args;
+    }
+
+    static int findRedirectIndex(List<String> parts) {
+
+        for (int i = 0; i < parts.size(); i++) {
+
+            if (parts.get(i).equals(">")
+                    || parts.get(i).equals("1>")) {
+
+                return i;
+            }
+        }
+
+        return -1;
     }
 }
