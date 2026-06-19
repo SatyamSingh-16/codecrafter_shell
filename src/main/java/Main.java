@@ -97,31 +97,40 @@ public class Main {
             } else {
 
                 List<String> parts = parseArguments(inp);
+
+                if (parts.isEmpty()) {
+                    continue;
+                }
+
                 String command = parts.get(0);
 
                 String envPath = System.getenv("PATH");
                 String[] dirs = envPath.split(File.pathSeparator);
 
-                boolean found = false;
+                File executable = null;
 
                 for (String dir : dirs) {
 
                     File file = new File(dir, command);
 
                     if (file.exists() && file.canExecute()) {
-                        found = true;
+                        executable = file;
                         break;
                     }
                 }
 
-                if (!found) {
+                if (executable == null) {
                     System.out.println(command + ": command not found");
                     continue;
                 }
 
                 List<String> commandList = new ArrayList<>();
 
-                commandList.addAll(parts);
+                commandList.add(executable.getAbsolutePath());
+
+                for (int i = 1; i < parts.size(); i++) {
+                    commandList.add(parts.get(i));
+                }
 
                 ProcessBuilder pb = new ProcessBuilder(commandList);
 
