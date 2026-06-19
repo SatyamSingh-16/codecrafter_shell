@@ -148,7 +148,14 @@ public class Main {
 
             char ch = input.charAt(i);
 
-            if (ch == '\'' && !inDoubleQuote) {
+            // Backslash outside quotes
+            if (ch == '\\' && !inSingleQuote && !inDoubleQuote) {
+
+                if (i + 1 < input.length()) {
+                    current.append(input.charAt(i + 1));
+                    i++;
+                }
+            } else if (ch == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
             } else if (ch == '"' && !inSingleQuote) {
                 inDoubleQuote = !inDoubleQuote;
