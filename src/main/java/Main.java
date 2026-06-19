@@ -4,63 +4,102 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-public class Main {
 
-    public static void main(String[] args) throws Exception {
 
-        Scanner sc = new Scanner(System.in);
+      public class Main {
 
-        File currentDirectory = new File(System.getProperty("user.dir"));
+        public static void main(String[] args) throws Exception {
 
-        while (true) {
+            Scanner sc = new Scanner(System.in);
 
-            System.out.print("$ ");
-            String inp = sc.nextLine();
+            File currentDirectory = new File(System.getProperty("user.dir"));
 
-            if (inp.equals("exit")) {
-                break;
-            } else if (inp.equals("pwd")) {
-                System.out.println(currentDirectory.getAbsolutePath());
-            } else if (inp.startsWith("cd ")) {
+            while (true) {
 
-                String path = inp.substring(3);
+                System.out.print("$ ");
+                String inp = sc.nextLine();
 
-                File target;
+                if (inp.equals("exit")) {
+                    break;
+                } else if (inp.equals("pwd")) {
+                    System.out.println(currentDirectory.getAbsolutePath());
+                } else if (inp.startsWith("cd ")) {
 
-                if (path.equals("~")) {
+                    String path = inp.substring(3);
 
-                    String home = System.getenv("HOME");
-                    target = new File(home);
+                    File target;
 
-                } else if (path.startsWith("/")) {
+                    if (path.equals("~")) {
 
-                    target = new File(path);
+                        String home = System.getenv("HOME");
+                        target = new File(home);
 
+                    } else if (path.startsWith("/")) {
+
+                        target = new File(path);
+
+                    } else {
+                        target = new File(currentDirectory, path);
+                    }
+
+                    target = target.getCanonicalFile();
+
+                    if (target.exists() && target.isDirectory()) {
+                        currentDirectory = target;
+                    } else {
+                        System.out.println("cd: " + path + ": No such file or directory");
+                    }
+                } else if (inp.startsWith("echo ")) {
+
+                    List<String> parts = parseArguments(inp);
+
+                    for (int i = 1; i < parts.size(); i++) {
+
+                        if (i > 1) {
+                            System.out.print(" ");
+                        }
+
+                        System.out.print(parts.get(i));
+                    }
+
+                    System.out.println();
+                } else if (inp.startsWith("type ")) {
+
+                    String cmd = inp.substring(5);
+
+                    if (cmd.equals("echo")
+                            || cmd.equals("exit")
+                            || cmd.equals("type")
+                            || cmd.equals("pwd")
+                            || cmd.equals("cd")) {
+
+                        System.out.println(cmd + " is a shell builtin");
+                    } else {
+
+                        String envPath = System.getenv("PATH");
+                        String[] dirs = envPath.split(File.pathSeparator);
+
+                        boolean found = false;
+
+                        for (String dir : dirs) {
+
+                            File file = new File(dir, cmd);
+
+                            if (file.exists() && file.canExecute()) {
+                                System.out.println(cmd + " is " + file.getAbsolutePath());
+                                found = true;
+                                break;
+                            }
+                        }
+
+                        if (!found) {
+                            System.out.println(cmd + ": not found");
+                        }
+                    }
                 } else {
-                    target = new File(currentDirectory, path);
-                }
 
-                target = target.getCanonicalFile();
-
-                if (target.exists() && target.isDirectory()) {
-                    currentDirectory = target;
-                } else {
-                    System.out.println("cd: " + path + ": No such file or directory");
-                }
-            } else if (inp.startsWith("echo ")) {
-                System.out.println(inp.substring(5));
-            } else if (inp.startsWith("type ")) {
-
-                String cmd = inp.substring(5);
-
-                if (cmd.equals("echo")
-                        || cmd.equals("exit")
-                        || cmd.equals("type")
-                        || cmd.equals("pwd")
-                        || cmd.equals("cd")) {
-
-                    System.out.println(cmd + " is a shell builtin");
-                } else {
+                    List<String> parts = parseArguments(inp);
+                    String command = parts.get(0);
 
                     String envPath = System.getenv("PATH");
                     String[] dirs = envPath.split(File.pathSeparator);
@@ -69,60 +108,63 @@ public class Main {
 
                     for (String dir : dirs) {
 
-                        File file = new File(dir, cmd);
+                        File file = new File(dir, command);
 
                         if (file.exists() && file.canExecute()) {
-                            System.out.println(cmd + " is " + file.getAbsolutePath());
                             found = true;
                             break;
                         }
                     }
 
                     if (!found) {
-                        System.out.println(cmd + ": not found");
+                        System.out.println(command + ": command not found");
+                        continue;
                     }
+
+                    List<String> commandList = new ArrayList<>();
+
+                    commandList.addAll(parts);
+
+                    ProcessBuilder pb = new ProcessBuilder(commandList);
+
+                    pb.directory(currentDirectory);
+                    pb.inheritIO();
+
+                    Process process = pb.start();
+                    process.waitFor();
                 }
+            }
+
+            sc.close();
+        }
+    }
+
+    static List<String> parseArguments(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+
+            if (ch == '\'') {
+                inSingleQuote = !inSingleQuote;
+            } else if (Character.isWhitespace(ch) && !inSingleQuote) {
+
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+
             } else {
-
-                String[] parts = inp.split(" ");
-                String command = parts[0];
-
-                String envPath = System.getenv("PATH");
-                String[] dirs = envPath.split(File.pathSeparator);
-
-                boolean found = false;
-
-                for (String dir : dirs) {
-
-                    File file = new File(dir, command);
-
-                    if (file.exists() && file.canExecute()) {
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (!found) {
-                    System.out.println(command + ": command not found");
-                    continue;
-                }
-
-                List<String> commandList = new ArrayList<>();
-
-                for (String part : parts) {
-                    commandList.add(part);
-                }
-
-                ProcessBuilder pb = new ProcessBuilder(commandList);
-
-                pb.directory(currentDirectory);
-                pb.inheritIO();
-
-                Process process = pb.start();
-                process.waitFor();
+                current.append(ch);
             }
         }
 
-        sc.close();
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args;
     }
-}
