@@ -74,6 +74,13 @@ public class Main {
 
                 if ("2>".equals(redirectType)) {
 
+                    String fileName = parts.get(redirectIndex + 1);
+
+                    // create empty stderr file
+                    try (PrintWriter pw = new PrintWriter(fileName)) {
+                        // intentionally empty
+                    }
+
                     System.out.println(output);
 
                 } else if (redirectIndex != -1) {
