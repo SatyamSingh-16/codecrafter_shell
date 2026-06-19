@@ -83,11 +83,19 @@ public class Main {
 
                     System.out.println(output);
 
-                } else if (redirectIndex != -1) {
+                } else if (redirectIndex != -1 && !"2>".equals(redirectType)) {
 
                     String fileName = parts.get(redirectIndex + 1);
 
-                    try (PrintWriter pw = new PrintWriter(fileName)) {
+                    boolean append
+                            = ">>".equals(redirectType)
+                            || "1>>".equals(redirectType);
+
+                    try (PrintWriter pw
+                            = new PrintWriter(
+                                    new java.io.FileWriter(fileName, append)
+                            )) {
+
                         pw.println(output);
                     }
 
@@ -141,15 +149,25 @@ public class Main {
 
                 String outputFile = null;
                 String errorFile = null;
+                boolean appendOutput = false;
 
                 if (redirectIndex != -1) {
 
                     String redirectType = parts.get(redirectIndex);
 
                     if (redirectType.equals("2>")) {
+
                         errorFile = parts.get(redirectIndex + 1);
+
                     } else {
+
                         outputFile = parts.get(redirectIndex + 1);
+
+                        if (redirectType.equals(">>")
+                                || redirectType.equals("1>>")) {
+
+                            appendOutput = true;
+                        }
                     }
 
                     parts = new ArrayList<>(
@@ -190,9 +208,27 @@ public class Main {
                 pb.directory(currentDirectory);
 
                 if (outputFile != null) {
-                    pb.redirectOutput(new File(outputFile));
+
+                    if (appendOutput) {
+
+                        pb.redirectOutput(
+                                ProcessBuilder.Redirect.appendTo(
+                                        new File(outputFile)
+                                )
+                        );
+
+                    } else {
+
+                        pb.redirectOutput(
+                                new File(outputFile)
+                        );
+                    }
+
                 } else {
-                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+
+                    pb.redirectOutput(
+                            ProcessBuilder.Redirect.INHERIT
+                    );
                 }
 
                 if (errorFile != null) {
@@ -277,7 +313,8 @@ public class Main {
 
             if (token.equals(">")
                     || token.equals("1>")
-                    || token.equals("2>")) {
+                    || token.equals("2>") || token.equals(">>")
+                    || token.equals("1>>")) {
 
                 return i;
             }
