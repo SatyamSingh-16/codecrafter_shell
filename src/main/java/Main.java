@@ -81,7 +81,8 @@ public class Main {
                 }
             } else if (inp.startsWith("type ")) {
 
-                String cmd = inp.substring(5);
+                List<String> parts = parseArguments(inp);
+                String cmd = parts.get(1);
 
                 if (cmd.equals("echo")
                         || cmd.equals("exit")
@@ -135,10 +136,29 @@ public class Main {
 
                 String command = parts.get(0);
 
+                String envPath = System.getenv("PATH");
+                String[] dirs = envPath.split(File.pathSeparator);
+
+                boolean found = false;
+
+                for (String dir : dirs) {
+
+                    File file = new File(dir, command);
+
+                    if (file.exists() && file.canExecute()) {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found) {
+                    System.out.println(command + ": command not found");
+                    continue;
+                }
+
                 List<String> commandList = new ArrayList<>(parts);
 
                 ProcessBuilder pb = new ProcessBuilder(commandList);
-
                 pb.environment().put(
                         "PATH",
                         System.getenv("PATH")
