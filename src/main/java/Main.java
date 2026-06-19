@@ -53,6 +53,11 @@ public class Main {
                 List<String> parts = parseArguments(inp);
 
                 int redirectIndex = findRedirectIndex(parts);
+                String redirectType = null;
+
+                if (redirectIndex != -1) {
+                    redirectType = parts.get(redirectIndex);
+                }
 
                 StringBuilder output = new StringBuilder();
 
@@ -67,7 +72,11 @@ public class Main {
                     output.append(parts.get(i));
                 }
 
-                if (redirectIndex != -1) {
+                if ("2>".equals(redirectType)) {
+
+                    System.out.println(output);
+
+                } else if (redirectIndex != -1) {
 
                     String fileName = parts.get(redirectIndex + 1);
 
@@ -124,10 +133,17 @@ public class Main {
                 int redirectIndex = findRedirectIndex(parts);
 
                 String outputFile = null;
+                String errorFile = null;
 
                 if (redirectIndex != -1) {
 
-                    outputFile = parts.get(redirectIndex + 1);
+                    String redirectType = parts.get(redirectIndex);
+
+                    if (redirectType.equals("2>")) {
+                        errorFile = parts.get(redirectIndex + 1);
+                    } else {
+                        outputFile = parts.get(redirectIndex + 1);
+                    }
 
                     parts = new ArrayList<>(
                             parts.subList(0, redirectIndex)
@@ -167,17 +183,16 @@ public class Main {
                 pb.directory(currentDirectory);
 
                 if (outputFile != null) {
-
-                    pb.redirectOutput(
-                            new File(outputFile)
-                    );
-
+                    pb.redirectOutput(new File(outputFile));
                 } else {
-
-                    pb.inheritIO();
+                    pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                 }
 
-                pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                if (errorFile != null) {
+                    pb.redirectError(new File(errorFile));
+                } else {
+                    pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                }
 
                 Process process = pb.start();
 
@@ -251,8 +266,11 @@ public class Main {
 
         for (int i = 0; i < parts.size(); i++) {
 
-            if (parts.get(i).equals(">")
-                    || parts.get(i).equals("1>")) {
+            String token = parts.get(i);
+
+            if (token.equals(">")
+                    || token.equals("1>")
+                    || token.equals("2>")) {
 
                 return i;
             }
